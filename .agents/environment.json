@@ -1,0 +1,9 @@
+{
+  "install": "if [ -d /usr/local/bun/bin ]; then export PATH=\"/usr/local/bun/bin:$PATH\"; fi && (bun install --frozen-lockfile || bun install --no-save)",
+  "terminals": [
+    {
+      "name": "Dev Server",
+      "command": "bun run dev"
+    }
+  ]
+}
