@@ -1,0 +1,8 @@
+{
+  "name": "Astralis",
+  "description": "Procedurally generated 3D space exploration game with realistic flight, planetary landing and rover exploration, ship customization, space station building, trade networks, crafting, dynamic factions, controller support, multiplayer, and cloud saves.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

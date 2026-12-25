@@ -1,0 +1,448 @@
+{
+  "entities": {
+    "PilotProfile": {
+      "title": "PilotProfile",
+      "description": "Cross-platform cloud save for a player's starship, inventory, galaxy seed, discoveries, and faction standing.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the pilot."
+        },
+        "callsign": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Display callsign for the pilot."
+        },
+        "universeSeed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "description": "Deterministic procedural galaxy seed."
+        },
+        "currentSystemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Current star system identifier."
+        },
+        "credits": {
+          "type": "number",
+          "description": "Pilot credit balance."
+        },
+        "bountiesClaimed": {
+          "type": "number",
+          "description": "Total hostile raiders neutralized."
+        },
+        "discoveredSystems": {
+          "type": "array",
+          "description": "List of visited star system IDs (max 32)."
+        },
+        "discoveredPlanets": {
+          "type": "array",
+          "description": "List of landed/scanned planet IDs (max 128)."
+        },
+        "ship": {
+          "type": "object",
+          "description": "Ship chassis, cosmetics, weapon type, and subsystem upgrade levels."
+        },
+        "inventory": {
+          "type": "object",
+          "description": "Resource and crafted alloy quantities."
+        },
+        "factionRep": {
+          "type": "object",
+          "description": "Reputation scores across the 4 dynamic factions."
+        },
+        "ownedStations": {
+          "type": "object",
+          "description": "Purchased/commissioned space stations with tax rates and reinvestment levels."
+        },
+        "ownedPlanets": {
+          "type": "object",
+          "description": "Purchased planets with tax rates and reinvestment levels."
+        },
+        "taxesCollected": {
+          "type": "number",
+          "description": "Cumulative taxes collected from mining, goods sold, stations, and planets."
+        },
+        "adminTaxPool": {
+          "type": "number",
+          "description": "Admin-only 1% galactic tax pool available to claim or reinvest."
+        },
+        "reinvestedTotal": {
+          "type": "number",
+          "description": "Cumulative credits reinvested into stations, planets, and galactic economy."
+        },
+        "docsVapeOwned": {
+          "type": "boolean",
+          "description": "Whether the pilot owns the hidden rare relic item."
+        },
+        "loans": {
+          "type": "array",
+          "description": "Active, repaid, defaulted, and seized AI character loan contracts (max 40)."
+        },
+        "seizedEnterprises": {
+          "type": "array",
+          "description": "Revenue-generating planetary businesses seized as collateral from defaulted loans (max 40)."
+        },
+        "economySnapshot": {
+          "type": "object",
+          "description": "Compact per-sector GDP growth multipliers persisted across sessions."
+        },
+        "homeProperty": {
+          "type": "object",
+          "description": "Player's Home Planet living pod tier, expandable yard level, infrastructure, and crop plots."
+        },
+        "realEstate": {
+          "type": "array",
+          "description": "Planetary real estate holdings earning rent and appreciating with planetary GDP (max 40)."
+        },
+        "stockPortfolio": {
+          "type": "object",
+          "description": "Map of publicly traded galactic company tickers to held shares and average cost basis."
+        },
+        "mercenaries": {
+          "type": "object",
+          "description": "Hired mercenary divisions, cargo vs planet allocation percentage, and recent automated pirate raid log."
+        },
+        "lifestyle": {
+          "type": "object",
+          "description": "Recurring unpaid bills, active subscriptions, impulse temptations, opportunity cost tracking, and completed gigs."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["pilot", "admin"],
+          "description": "Access role for the pilot account."
+        },
+        "adminStarterGranted": {
+          "type": "boolean",
+          "description": "Tracks whether the one-time 10,000,000 CR admin starting treasury has been granted."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of initial profile creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest cloud save."
+        }
+      },
+      "required": [
+        "ownerId",
+        "callsign",
+        "universeSeed",
+        "currentSystemId",
+        "credits",
+        "bountiesClaimed",
+        "discoveredSystems",
+        "discoveredPlanets",
+        "ship",
+        "inventory",
+        "factionRep",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Verified administrator access marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Fixed administrator role marker."
+        },
+        "grantedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin record was provisioned."
+        }
+      },
+      "required": ["uid", "role", "grantedAt"]
+    },
+    "SpaceStation": {
+      "title": "SpaceStation",
+      "description": "Player-constructed custom orbital space station with modular upgrades.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of station builder."
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Builder callsign."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Station name."
+        },
+        "systemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Star system containing the station."
+        },
+        "position": {
+          "type": "array",
+          "description": "3D coordinates [x, y, z] in the star system."
+        },
+        "modules": {
+          "type": "array",
+          "description": "Installed station module IDs (max 10)."
+        },
+        "factionId": {
+          "type": "string",
+          "enum": ["aurelian", "vespera", "kestrel", "obsidian"],
+          "description": "Aligned faction identifier."
+        },
+        "tradeVolume": {
+          "type": "number",
+          "description": "Cumulative trade throughput credits."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "ownerName",
+        "name",
+        "systemId",
+        "position",
+        "modules",
+        "factionId",
+        "tradeVolume",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TradeRoute": {
+      "title": "TradeRoute",
+      "description": "Automated interstellar trade route linking two orbital stations.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of route owner."
+        },
+        "fromStationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Origin station ID."
+        },
+        "toStationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Destination station ID."
+        },
+        "fromSystemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Origin star system ID."
+        },
+        "toSystemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Destination star system ID."
+        },
+        "commodity": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Traded resource identifier."
+        },
+        "profitPerMinute": {
+          "type": "number",
+          "description": "Calculated passive income rate."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the trade route is active."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "fromStationId",
+        "toStationId",
+        "fromSystemId",
+        "toSystemId",
+        "commodity",
+        "profitPerMinute",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MarketAsset": {
+      "title": "MarketAsset",
+      "description": "Admin-created tradeable crypto coin, stock, ETF, or commodity fund synced across the galactic exchange.",
+      "type": "object",
+      "properties": {
+        "ticker": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 10,
+          "pattern": "^[A-Z0-9]{2,10}$",
+          "description": "Uppercase exchange ticker symbol."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "description": "Display name of the coin, company, or fund."
+        },
+        "assetClass": {
+          "type": "string",
+          "enum": ["stock", "crypto", "etf", "commodity"],
+          "description": "Asset class category."
+        },
+        "sector": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "description": "Market sector or crypto category."
+        },
+        "basePrice": {
+          "type": "number",
+          "description": "Initial launch price in credits."
+        },
+        "sharesOutstanding": {
+          "type": "number",
+          "description": "Total circulating shares or coin supply."
+        },
+        "volatility": {
+          "type": "number",
+          "description": "Price volatility multiplier."
+        },
+        "yieldPct": {
+          "type": "number",
+          "description": "Annual dividend yield % or crypto staking APY %."
+        },
+        "peBase": {
+          "type": "number",
+          "description": "Baseline price-to-earnings multiple."
+        },
+        "networkName": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Blockchain network label for crypto assets."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180,
+          "description": "Short investor summary for the asset."
+        },
+        "linkedResources": {
+          "type": "array",
+          "description": "Linked commodity resource IDs influencing fundamentals (1-6 items)."
+        },
+        "published": {
+          "type": "boolean",
+          "description": "Whether the asset is actively listed for trading."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator who created the asset."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of asset launch."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest update."
+        }
+      },
+      "required": [
+        "ticker",
+        "name",
+        "assetClass",
+        "sector",
+        "basePrice",
+        "sharesOutstanding",
+        "volatility",
+        "yieldPct",
+        "peBase",
+        "networkName",
+        "description",
+        "linkedResources",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/pilots/{pilotId}": {
+      "schema": { "$ref": "#/entities/PilotProfile" },
+      "description": "Per-user pilot cloud save profile isolated strictly to the owning user or verified admins."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Verified administrator role records managed strictly by existing admins or the bootstrapped admin."
+    },
+    "/stations/{stationId}": {
+      "schema": { "$ref": "#/entities/SpaceStation" },
+      "description": "Custom player-built orbital space stations owned and managed by authenticated pilots or admins."
+    },
+    "/tradeRoutes/{routeId}": {
+      "schema": { "$ref": "#/entities/TradeRoute" },
+      "description": "Active interstellar trade network routes owned by authenticated pilots or admins."
+    },
+    "/marketAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/MarketAsset" },
+      "description": "Admin-created crypto coins, stocks, ETFs, and commodity funds readable by signed-in pilots when published and managed exclusively by verified admins."
+    }
+  }
+}

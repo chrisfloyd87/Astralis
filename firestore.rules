@@ -1,0 +1,347 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerified() && request.auth.token.email == 'drchrisfloyd13@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFaction(f) {
+      return f is string && f in ['aurelian', 'vespera', 'kestrel', 'obsidian'];
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPilotProfile(data, pilotId) {
+      return data.keys().hasAll([
+          'ownerId', 'callsign', 'universeSeed', 'currentSystemId',
+          'credits', 'bountiesClaimed', 'discoveredSystems', 'discoveredPlanets',
+          'ship', 'inventory', 'factionRep', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'callsign', 'universeSeed', 'currentSystemId',
+          'credits', 'bountiesClaimed', 'discoveredSystems', 'discoveredPlanets',
+          'ship', 'inventory', 'factionRep', 'ownedStations', 'ownedPlanets',
+          'taxesCollected', 'adminTaxPool', 'reinvestedTotal', 'docsVapeOwned',
+          'loans', 'seizedEnterprises', 'economySnapshot',
+          'homeProperty', 'realEstate', 'stockPortfolio', 'mercenaries', 'lifestyle',
+          'role', 'adminStarterGranted', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == pilotId
+        && data.callsign is string && data.callsign.size() >= 1 && data.callsign.size() <= 24
+        && data.universeSeed is string && data.universeSeed.size() >= 1 && data.universeSeed.size() <= 48
+        && data.currentSystemId is string && data.currentSystemId.size() >= 1 && data.currentSystemId.size() <= 32
+        && data.credits is number && data.credits >= 0
+        && data.bountiesClaimed is number && data.bountiesClaimed >= 0
+        && data.discoveredSystems is list && data.discoveredSystems.size() <= 32
+        && (data.discoveredSystems.size() == 0 || data.discoveredSystems[0] is string)
+        && data.discoveredPlanets is list && data.discoveredPlanets.size() <= 128
+        && (data.discoveredPlanets.size() == 0 || data.discoveredPlanets[0] is string)
+        && data.ship is map
+        && data.inventory is map
+        && data.factionRep is map
+        && (!('ownedStations' in data) || data.ownedStations is map)
+        && (!('ownedPlanets' in data) || data.ownedPlanets is map)
+        && (!('taxesCollected' in data) || (data.taxesCollected is number && data.taxesCollected >= 0))
+        && (!('adminTaxPool' in data) || (data.adminTaxPool is number && data.adminTaxPool >= 0))
+        && (!('reinvestedTotal' in data) || (data.reinvestedTotal is number && data.reinvestedTotal >= 0))
+        && (!('docsVapeOwned' in data) || data.docsVapeOwned is bool)
+        && (!('loans' in data) || (data.loans is list && data.loans.size() <= 40 && (data.loans.size() == 0 || data.loans[0] is map)))
+        && (!('seizedEnterprises' in data) || (data.seizedEnterprises is list && data.seizedEnterprises.size() <= 40 && (data.seizedEnterprises.size() == 0 || data.seizedEnterprises[0] is map)))
+        && (!('economySnapshot' in data) || data.economySnapshot is map)
+        && (!('homeProperty' in data) || data.homeProperty is map)
+        && (!('realEstate' in data) || (data.realEstate is list && data.realEstate.size() <= 40 && (data.realEstate.size() == 0 || data.realEstate[0] is map)))
+        && (!('stockPortfolio' in data) || data.stockPortfolio is map)
+        && (!('mercenaries' in data) || data.mercenaries is map)
+        && (!('lifestyle' in data) || data.lifestyle is map)
+        && (!('role' in data) || (data.role is string && data.role in ['pilot', 'admin']))
+        && (!('adminStarterGranted' in data) || data.adminStarterGranted is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data, adminUid) {
+      return data.keys().hasAll(['uid', 'role', 'grantedAt'])
+        && data.keys().hasOnly(['uid', 'role', 'grantedAt'])
+        && isValidId(data.uid)
+        && data.uid == adminUid
+        && data.role is string && data.role == 'admin'
+        && data.grantedAt is timestamp;
+    }
+
+    function isValidSpaceStation(data) {
+      return data.keys().hasAll([
+          'ownerId', 'ownerName', 'name', 'systemId',
+          'position', 'modules', 'factionId', 'tradeVolume',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'ownerName', 'name', 'systemId',
+          'position', 'modules', 'factionId', 'tradeVolume',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 24
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.systemId is string && data.systemId.size() >= 1 && data.systemId.size() <= 32
+        && data.position is list && data.position.size() == 3 && data.position[0] is number
+        && data.modules is list && data.modules.size() >= 1 && data.modules.size() <= 10 && data.modules[0] is string
+        && isValidFaction(data.factionId)
+        && data.tradeVolume is number && data.tradeVolume >= 0
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTradeRoute(data) {
+      return data.keys().hasAll([
+          'ownerId', 'fromStationId', 'toStationId', 'fromSystemId',
+          'toSystemId', 'commodity', 'profitPerMinute', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'fromStationId', 'toStationId', 'fromSystemId',
+          'toSystemId', 'commodity', 'profitPerMinute', 'active',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && isValidId(data.fromStationId)
+        && isValidId(data.toStationId)
+        && data.fromStationId != data.toStationId
+        && data.fromSystemId is string && data.fromSystemId.size() >= 1 && data.fromSystemId.size() <= 32
+        && data.toSystemId is string && data.toSystemId.size() >= 1 && data.toSystemId.size() <= 32
+        && data.commodity is string && data.commodity.size() >= 1 && data.commodity.size() <= 32
+        && data.profitPerMinute is number && data.profitPerMinute >= 0
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: admins/{adminUid} ---
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(adminUid)
+        && isValidAdminRecord(incoming(), adminUid)
+        && incoming().grantedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(adminUid)
+        && isValidAdminRecord(incoming(), adminUid)
+        && incoming().uid == existing().uid
+        && incoming().grantedAt == existing().grantedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role'])
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(adminUid) && isAdmin();
+    }
+
+    // --- Collection: pilots/{pilotId} ---
+    match /pilots/{pilotId} {
+      allow get: if isSignedIn() && isValidId(pilotId) && (request.auth.uid == pilotId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(pilotId)
+        && isValidPilotProfile(incoming(), pilotId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (
+            request.auth.uid == pilotId
+            && (!('role' in incoming()) || incoming().role == 'pilot')
+            && (!('adminStarterGranted' in incoming()) || incoming().adminStarterGranted == false)
+            && !('adminTaxPool' in incoming())
+          )
+          || isAdmin()
+        );
+      allow update: if isVerified()
+        && isValidId(pilotId)
+        && isValidPilotProfile(incoming(), pilotId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            request.auth.uid == pilotId
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'callsign', 'universeSeed', 'currentSystemId', 'credits',
+              'bountiesClaimed', 'discoveredSystems', 'discoveredPlanets',
+              'ship', 'inventory', 'factionRep', 'ownedStations', 'ownedPlanets',
+              'taxesCollected', 'reinvestedTotal', 'docsVapeOwned',
+              'loans', 'seizedEnterprises', 'economySnapshot',
+              'homeProperty', 'realEstate', 'stockPortfolio', 'mercenaries', 'lifestyle',
+              'updatedAt'
+            ])
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'callsign', 'universeSeed', 'currentSystemId', 'credits',
+              'bountiesClaimed', 'discoveredSystems', 'discoveredPlanets',
+              'ship', 'inventory', 'factionRep', 'ownedStations', 'ownedPlanets',
+              'taxesCollected', 'adminTaxPool', 'reinvestedTotal', 'docsVapeOwned',
+              'loans', 'seizedEnterprises', 'economySnapshot',
+              'homeProperty', 'realEstate', 'stockPortfolio', 'mercenaries', 'lifestyle',
+              'role', 'adminStarterGranted', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(pilotId) && (request.auth.uid == pilotId || isAdmin());
+    }
+
+    // --- Collection: stations/{stationId} ---
+    match /stations/{stationId} {
+      allow get: if isSignedIn() && isValidId(stationId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(stationId)
+        && isValidSpaceStation(incoming())
+        && (incoming().ownerId == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(stationId)
+        && isValidSpaceStation(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'modules', 'tradeVolume', 'updatedAt'
+            ])
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'modules', 'tradeVolume', 'factionId', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(stationId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    function isValidMarketAsset(data) {
+      return data.keys().hasAll([
+          'ticker', 'name', 'assetClass', 'sector', 'basePrice',
+          'sharesOutstanding', 'volatility', 'yieldPct', 'peBase',
+          'networkName', 'description', 'linkedResources', 'published',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ticker', 'name', 'assetClass', 'sector', 'basePrice',
+          'sharesOutstanding', 'volatility', 'yieldPct', 'peBase',
+          'networkName', 'description', 'linkedResources', 'published',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.ticker is string && data.ticker.size() >= 2 && data.ticker.size() <= 10
+        && data.ticker.matches('^[A-Z0-9]{2,10}$')
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 48
+        && data.assetClass is string && data.assetClass in ['stock', 'crypto', 'etf', 'commodity']
+        && data.sector is string && data.sector.size() >= 2 && data.sector.size() <= 24
+        && data.basePrice is number && data.basePrice > 0 && data.basePrice <= 1000000000
+        && data.sharesOutstanding is number && data.sharesOutstanding >= 1000 && data.sharesOutstanding <= 1000000000000
+        && data.volatility is number && data.volatility >= 0.2 && data.volatility <= 5.0
+        && data.yieldPct is number && data.yieldPct >= 0 && data.yieldPct <= 100
+        && data.peBase is number && data.peBase >= 1 && data.peBase <= 200
+        && data.networkName is string && data.networkName.size() <= 32
+        && data.description is string && data.description.size() >= 2 && data.description.size() <= 180
+        && data.linkedResources is list && data.linkedResources.size() >= 1 && data.linkedResources.size() <= 6
+        && data.linkedResources[0] is string
+        && data.published is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection: tradeRoutes/{routeId} ---
+    match /tradeRoutes/{routeId} {
+      allow get: if isSignedIn() && isValidId(routeId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(routeId)
+        && isValidTradeRoute(incoming())
+        && (incoming().ownerId == request.auth.uid || isAdmin())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(routeId)
+        && isValidTradeRoute(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'active', 'profitPerMinute', 'updatedAt'
+            ])
+          )
+          || (
+            isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'active', 'profitPerMinute', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified() && isValidId(routeId) && (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // --- Collection: marketAssets/{assetId} ---
+    match /marketAssets/{assetId} {
+      allow get: if isSignedIn() && isValidId(assetId) && (existing().published == true || isAdmin());
+      allow list: if isSignedIn() && (existing().published == true || isAdmin());
+      allow create: if isVerified()
+        && isValidId(assetId)
+        && isValidMarketAsset(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isVerified()
+        && isValidId(assetId)
+        && isValidMarketAsset(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'sector', 'basePrice', 'sharesOutstanding', 'volatility',
+          'yieldPct', 'peBase', 'networkName', 'description', 'linkedResources',
+          'published', 'updatedAt'
+        ])
+        && isAdmin();
+      allow delete: if isVerified() && isValidId(assetId) && isAdmin();
+    }
+  }
+}
